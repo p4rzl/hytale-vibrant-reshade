@@ -1,0 +1,196 @@
+# Vibrant Visuals Native Pipeline Patch Rules for Hytale
+#
+# Targets Hytale's built-in deferred rendering shaders directly (no UI tinting):
+#   1. True 16-tap rotated Vogel-disk soft shadows + atlas clamp + far fade fix
+#   2. Airy luminous directional sunlight + cool periwinkle sky shadow bounce
+#   3. Extended SSAO crevice contact shadows
+#   4. Fluffy sunlit FBM cumulus clouds stretching from horizon to zenith
+#   5. Rayleigh + Mie atmospheric sky dome
+#   6. Mirror-clear Schlick Fresnel SSR water + rolling ripples + Beer-Lambert absorption
+#   7. Native PostFX finishing pass before HUD/UI (zero extra blit overhead!)
+
+# -----------------------------------------------------------------------------
+# 1. REAL SHADOWS: 16-tap rotated Vogel-disk PCF + exact penumbra + atlas clamp
+# -----------------------------------------------------------------------------
+[shadow_vogel_pcf]
+enabled = 1
+match = float computeShadowFactor(vec3 uvw, float linearDepth, float nDotL, int cascadeId)
+replace_fn = float computeShadowFactor(vec3 uvw, float linearDepth, float nDotL, int cascadeId)
+replace_file = snippets/shadow_vogel_pcf.glsl
+
+[shadow_far_fade_fix]
+enabled = 1
+match = const float fadeOutPower = CASCADE_COUNT <= 2 ? 0.15 : 0.75;
+target = float cameraDistanceFadeOutFactor = pow(clamp(distanceToCamera / farCascade, 0, 1), fadeOutPower);
+replace = float cameraDistanceFadeOutFactor = smoothstep(0.60, 1.0, clamp(distanceToCamera / farCascade, 0.0, 1.0));
+
+# -----------------------------------------------------------------------------
+# 2. DEFERRED LIGHTING: airy daylight, cool sky bounce, sunlit canopy relief
+# -----------------------------------------------------------------------------
+[deferred_directional_split]
+enabled = 1
+match = color.rgb = albedo.rgb * light.rgb * shadow;
+target = color.rgb = albedo.rgb * light.rgb * shadow;
+replace_file = snippets/deferred_lighting.glsl
+
+[deferred_ssao_contact_depth]
+enabled = 1
+match = color.rgb = albedo.rgb *
+target = ao = !hasSSAO ? 1.0 : pow(ao, (2.5 - sunOcclusion) * (1 - brightness));
+replace = ao = !hasSSAO ? 1.0 : pow(ao, (2.95 - sunOcclusion * 0.85) * (1.0 - brightness * 0.85));
+
+# -----------------------------------------------------------------------------
+# 3. SSAO: longer reach & richer crevice occlusion
+# -----------------------------------------------------------------------------
+[ssao_extended_range]
+enabled = 1
+match = const float SSAO_FAR_Z = 90.0;
+target = const float SSAO_FAR_Z = 90.0;
+replace = const float SSAO_FAR_Z = 145.0;
+
+[ssao_crevice_strength]
+enabled = 1
+match = PARAM_OCCLUSION_STRENGTH * occlusion
+target = ao = 1.0 - clamp(PARAM_OCCLUSION_STRENGTH * occlusion, 0.0, PARAM_OCCLUSION_MAX);
+replace = ao = 1.0 - clamp(PARAM_OCCLUSION_STRENGTH * occlusion * 1.28, 0.0, min(PARAM_OCCLUSION_MAX * 1.14, 0.88));
+
+# -----------------------------------------------------------------------------
+# 4. SKY & CLOUDS: Rayleigh/Mie airy sky + fluffy volumetric-style cumulus clouds
+# -----------------------------------------------------------------------------
+[sky_atmosphere_dome]
+enabled = 1
+match = uDrawSkySunMoonStars
+target = vec4 color = fragBackgroundSunsetColor;
+replace_file = snippets/sky_atmosphere.glsl
+
+[clouds_fluffy_cumulus]
+enabled = 1
+match = uCloudsTextureCount
+replace_fn = void main()
+replace_file = snippets/clouds_cumulus.glsl
+
+# -----------------------------------------------------------------------------
+# 5. WATER & FLUIDS: smooth seamless surface, silky ripples, Beer-Lambert, SSR
+# -----------------------------------------------------------------------------
+[fluid_smooth_vertex_waves]
+enabled = 1
+match = float maxDistanceForWaves = 64.0;
+target = positionWS.y += fluidOffset * waveFadeOut;
+replace_file = snippets/fluid_smooth_waves.glsl
+
+[water_organic_ripples]
+enabled = 1
+match = uWaterQuality
+target = vec3 bentNormal = normalize(smallWavesNormal * 3.0 + largeWavesNormal + vUpNormal * 10.5 * isHorizontalFaceValue);
+replace_file = snippets/water_ripples.glsl
+
+[water_beer_lambert_depth]
+enabled = 1
+match = uWaterQuality
+target = finalUnderWaterColor.rgb = mix(baseRefractedColor, baseUnderwaterColor, underwaterCoef);
+replace_file = snippets/water_absorption.glsl
+
+[water_mirror_fresnel]
+enabled = 1
+match = uWaterQuality
+target = float blendFactor = bentFresnel * fresnelReal * isHorizontalFaceValue;
+replace_file = snippets/water_fresnel.glsl
+
+[water_sky_reflection_fallback]
+enabled = 1
+match = uWaterQuality
+target = float skyReflectionCoef = clamp(fresnelReal * fragStaticLight.a, 0, 1);
+replace = float skyReflectionCoef = clamp(mix(0.28, 0.96, pow(1.0 - max(cosBentAngle, 0.0), 3.0)) * fragStaticLight.a, 0.0, 0.96);
+
+[water_sky_reflection_tint]
+enabled = 1
+match = uWaterQuality
+target = vec3 customSkyBlendColor = mix(smoothFogColor, SunColor.rgb, sunBlendCoef);
+replace = vec3 vvZenithRefl = mix(smoothFogColor * vec3(1.02, 1.06, 1.15), vec3(0.46, 0.66, 0.94), clamp(0.40 + 0.50 * (1.0 - max(cosBentAngle, 0.0)), 0.0, 0.82)); vec3 customSkyBlendColor = mix(vvZenithRefl, SunColor.rgb * 1.12, sunBlendCoef);
+
+[water_ssr_threshold]
+enabled = 1
+match = uWaterQuality
+target = float thresholdFresnelReflection = uWaterQuality == 3 ? 0.1 : 0.5;
+replace = float thresholdFresnelReflection = uWaterQuality == 3 ? 0.015 : 0.05;
+
+[water_max_reflectiveness]
+enabled = 1
+match = uWaterQuality
+target = float maxReflectiveness = 0.8;
+replace = float maxReflectiveness = 0.95;
+
+[water_ssr_curve]
+enabled = 1
+match = uWaterQuality
+target = reflectionCoef = smoothstep(thresholdFresnelReflection, 1.0, fresnel * 1.25);
+replace = reflectionCoef = smoothstep(thresholdFresnelReflection, 0.68, max(fresnel, bentFresnel) * 1.55);
+
+[water_ssr_edge_fade]
+enabled = 1
+match = uWaterQuality
+target = reflectionCoef *= 1.0 - (discarFactor * discarFactor);
+replace = reflectionCoef *= 1.0 - pow(discarFactor, 3.0) * 0.72;
+
+[water_sun_specular]
+enabled = 1
+match = uWaterQuality
+target = float shininess = 2000;
+replace = float shininess = 900;
+
+[water_sun_specular_strength]
+enabled = 1
+match = uWaterQuality
+target = float specularStrength = 25;
+replace = float specularStrength = 38;
+
+[water_crisp_caustics]
+enabled = 1
+match = computeCaustics(
+target = float projected = min(a,b) * 1.5;
+replace = float projected = pow(max(min(a, b) * 1.65, 0.0), 1.35) * 1.45;
+
+# -----------------------------------------------------------------------------
+# 6. LAVA: domain-warped molten convection, dark basalt crust, blackbody glow
+# -----------------------------------------------------------------------------
+[lava_realistic_magma]
+enabled = 1
+match = EFFECT_LAVA
+target = albedo = clamp(albedo, vec3(0), vec3(1));
+replace_file = snippets/lava_realistic.glsl
+
+[lava_emissive_bloom]
+enabled = 1
+match = EFFECT_LAVA
+target = bool hasBloom = shadingMode == SHADING_FULLBRIGHT;
+replace = bool hasBloom = (shadingMode == SHADING_FULLBRIGHT) || (effectID == EFFECT_LAVA);
+
+[lava_disable_ssao]
+enabled = 1
+match = EFFECT_LAVA
+target = bool hasSSAO = effectID > EFFECT_WIND && shadingMode != SHADING_FULLBRIGHT;
+replace = bool hasSSAO = effectID > EFFECT_WIND && shadingMode != SHADING_FULLBRIGHT && effectID != EFFECT_LAVA;
+
+# -----------------------------------------------------------------------------
+# 7. NATIVE POSTFX (runs BEFORE HUD/UI -> zero UI tinting & higher FPS!)
+# -----------------------------------------------------------------------------
+[postfx_crisp_sharpen]
+enabled = 1
+match = outColor.rgb = dither(outColor.rgb);
+target = #define SHARPEN_STRENGTH 0.1
+replace = #define SHARPEN_STRENGTH 0.18
+
+[postfx_vibrant_grade]
+enabled = 1
+match = outColor.rgb = dither(outColor.rgb);
+target = outColor.rgb = dither(outColor.rgb);
+replace_file = snippets/postfx_vibrant.glsl
+
+# -----------------------------------------------------------------------------
+# Automated test-harness rule (never matches Hytale shaders)
+# -----------------------------------------------------------------------------
+[vibrant_test_rule]
+enabled = 1
+match = __VIBRANT_HARNESS_SHADER__
+target = /*VIBRANT_HOOK*/
+replace = color.rgb *= vec3(1.10, 1.05, 0.96);

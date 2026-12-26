@@ -1,0 +1,35 @@
+plugins {
+    id 'java'
+}
+
+group = 'dev.vibrantvisuals'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+def isWindows = System.getProperty('os.name').toLowerCase().contains('win')
+def defaultHytaleHome = isWindows
+    ? "${System.getenv('APPDATA') ?: System.getProperty('user.home') + '/AppData/Roaming'}/Hytale"
+    : "${System.getProperty('user.home')}/.var/app/com.hypixel.HytaleLauncher/data/Hytale"
+def hytaleHome = System.getenv('HYTALE_HOME') ?: defaultHytaleHome
+def hytaleServerJar = file("${hytaleHome}/install/release/package/game/latest/Server/HytaleServer.jar")
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    if (hytaleServerJar.exists()) {
+        compileOnly files(hytaleServerJar)
+    } else {
+        logger.warn("HytaleServer.jar not found at ${hytaleServerJar}. Set HYTALE_HOME.")
+    }
+}
+
+jar {
+    archiveBaseName = 'VibrantVisualsServer'
+}

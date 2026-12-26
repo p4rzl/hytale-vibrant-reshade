@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends glslang-tools python3 gcc make binutils
+
+      - name: Check shell scripts
+        run: bash -n install.sh uninstall.sh scripts/install.sh scripts/uninstall.sh
+
+      - name: Check Python syntax
+        run: python3 -m py_compile asset-pack/generate_vibrant_pack.py asset-pack/validate_pack.py shader-loader/tools/gen_proxy_stubs.py
+
+      - name: Validate GLSL shaders
+        run: |
+          glslangValidator -S vert shaderpacks/vibrant_visuals/shaders/vibrant_post.vert
+          glslangValidator -S frag shaderpacks/vibrant_visuals/shaders/vibrant_bloom_bright.frag
+          glslangValidator -S frag shaderpacks/vibrant_visuals/shaders/vibrant_post.frag
+
+      - name: Compile core C11 loader modules
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -c \
+            shader-loader/src/vibrant_log.c \
+            shader-loader/src/vibrant_config.c \
+            shader-loader/src/vibrant_shader_patcher.c \
+            shader-loader/src/vibrant_gl.c
+          rm -f *.o
+
+      - name: Smoke-test Linux ELF stub generator and proxy link
+        run: |
+          cat > /tmp/mock_sdl3.c <<'EOF'
+          #include <stdbool.h>
+          void *SDL_GL_CreateContext(void *w) { (void)w; return 0; }
+          bool SDL_GL_MakeCurrent(void *w, void *c) { (void)w; (void)c; return true; }
+          void *SDL_GL_GetProcAddress(const char *p) { (void)p; return 0; }
+          bool SDL_GL_SwapWindow(void *w) { (void)w; return true; }
+          int SDL_TestForward(int x) { return x + 41; }
+          EOF
+          gcc -shared -fPIC /tmp/mock_sdl3.c -o /tmp/libmock_sdl3.so
+          make -C shader-loader TARGET_SDL3=/tmp/libmock_sdl3.so
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Validate PowerShell scripts syntax
+        shell: pwsh
+        run: |
+          foreach ($f in @("install.ps1", "uninstall.ps1", "shader-loader/build_windows.ps1")) {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errors)
+            if ($errors) {
+              throw "Parse errors in $f : $($errors -join '; ')"
+            }
+          }
+
+      - name: Build mock SDL3_original.dll, compile proxy SDL3.dll, and test PE forwarding
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build-win-test | Out-Null
+          @'
+          #include <stdbool.h>
+          __declspec(dllexport) void *SDL_GL_CreateContext(void *w) { (void)w; return 0; }
+          __declspec(dllexport) bool SDL_GL_MakeCurrent(void *w, void *c) { (void)w; (void)c; return true; }
+          __declspec(dllexport) void *SDL_GL_GetProcAddress(const char *p) { (void)p; return 0; }
+          __declspec(dllexport) bool SDL_GL_SwapWindow(void *w) { (void)w; return true; }
+          __declspec(dllexport) int SDL_TestForward(int x) { return x + 41; }
+          '@ | Set-Content -Path build-win-test\mock_sdl3.c -Encoding ASCII
+          cl /nologo /LD /O2 build-win-test\mock_sdl3.c /Fe:build-win-test\SDL3_original.dll
+
+          .\shader-loader\build_windows.ps1 -TargetDll build-win-test\SDL3_original.dll -OutDir build-win-test -BackupName SDL3_original
+
+          @'
+          #include <windows.h>
+          #include <stdio.h>
+          typedef int (*PFN_TestForward)(int);
+          int main(void) {
+              HMODULE m = LoadLibraryA("build-win-test\\SDL3.dll");
+              if (!m) { fprintf(stderr, "LoadLibrary failed: %lu\n", GetLastError()); return 1; }
+              PFN_TestForward fn = (PFN_TestForward)(void *)GetProcAddress(m, "SDL_TestForward");
+              if (!fn) { fprintf(stderr, "GetProcAddress failed: %lu\n", GetLastError()); return 2; }
+              int v = fn(1);
+              printf("SDL_TestForward(1) = %d\n", v);
+              return (v == 42) ? 0 : 3;
+          }
+          '@ | Set-Content -Path build-win-test\smoke.c -Encoding ASCII
+          cl /nologo /O2 build-win-test\smoke.c /Fe:build-win-test\smoke.exe
+          .\build-win-test\smoke.exe

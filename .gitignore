@@ -1,0 +1,18 @@
+# Generated packs and user-specific builds (never commit Hytale assets/dumps)
+dist/
+asset-pack/dist/
+shader-loader/build/
+prebuilt/
+shader_dump/
+*.zip
+*.log
+*.csv
+
+# Python / build / OS noise
+__pycache__/
+*.py[cod]
+.gradle/
+build/
+.DS_Store
+*.swp
+*.bak

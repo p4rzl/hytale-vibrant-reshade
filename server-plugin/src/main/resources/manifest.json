@@ -1,0 +1,20 @@
+{
+  "Group": "VibrantVisuals",
+  "Name": "VibrantVisualsServer",
+  "Version": "1.0.0",
+  "Description": "Optional official Java 25 server companion plugin for Vibrant Visuals (runtime status and config foundation following docs.hytale.com).",
+  "Main": "dev.vibrantvisuals.VibrantVisualsPlugin",
+  "ServerVersion": "*",
+  "Authors": [
+    {
+      "Name": "Hytale Vibrant ReShade Contributors",
+      "Email": "",
+      "Url": ""
+    }
+  ],
+  "Dependencies": {},
+  "OptionalDependencies": {},
+  "LoadBefore": {},
+  "DisabledByDefault": false,
+  "IncludesAssetPack": false
+}
