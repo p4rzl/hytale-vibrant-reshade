@@ -43,8 +43,8 @@ MANIFEST = {
         "lava physics, and directional sunlight curve overrides compliant with docs.hytale.com."
     ),
     "ServerVersion": "*",
-    "Authors": [{"Name": "Hytale Vibrant ReShade Contributors", "Email": "", "Url": ""}],
-    "Website": "",
+    "Authors": [{"Name": "p4rzl", "Email": "", "Url": "https://github.com/p4rzl"}],
+    "Website": "https://github.com/p4rzl/hytale-vibrant-reshade",
     "Dependencies": {},
     "OptionalDependencies": {},
     "LoadBefore": {},
