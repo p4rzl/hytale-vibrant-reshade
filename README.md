@@ -78,20 +78,23 @@ Non-interactive / advanced options:
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td><img src="img/Hytale2026-12-26_15-52-39.png" alt="Vibrant Visuals screenshot 1" /></td>
-    <td><img src="img/Hytale2026-12-26_15-54-05.png" alt="Vibrant Visuals screenshot 2" /></td>
-  </tr>
-  <tr>
-    <td><img src="img/Hytale2026-12-26_16-23-28.png" alt="Vibrant Visuals screenshot 3" /></td>
-    <td><img src="img/Hytale2026-12-26_16-24-27.png" alt="Vibrant Visuals screenshot 4" /></td>
-  </tr>
-  <tr>
-    <td><img src="img/Hytale2026-12-26_16-29-29.png" alt="Vibrant Visuals screenshot 5" /></td>
-    <td><img src="img/Hytale2026-12-26_16-30-27.png" alt="Vibrant Visuals screenshot 6" /></td>
-  </tr>
-</table>
+### Daytime River — SSR Water, Sunlight & Soft Shadows
+
+| Before (Vanilla) | After (Vibrant ReShade) |
+| :---: | :---: |
+| <img src="img/Hytale2026-12-26_15-52-39.png" alt="Daytime river before (Vanilla)" /> | <img src="img/Hytale2026-12-26_15-54-05.png" alt="Daytime river after (Vibrant ReShade)" /> |
+
+### Lava Cave — Seamless 3D Volumetric Magma & Warm Glow
+
+| Before (Vanilla) | After (Vibrant ReShade) |
+| :---: | :---: |
+| <img src="img/Hytale2026-12-26_16-24-27.png" alt="Lava cave before (Vanilla)" /> | <img src="img/Hytale2026-12-26_16-23-28.png" alt="Lava cave after (Vibrant ReShade)" /> |
+
+### Nighttime River — Reflections, Contrast & Atmosphere
+
+| Before (Vanilla) | After (Vibrant ReShade) |
+| :---: | :---: |
+| <img src="img/Hytale2026-12-26_16-30-27.png" alt="Nighttime river before (Vanilla)" /> | <img src="img/Hytale2026-12-26_16-29-29.png" alt="Nighttime river after (Vibrant ReShade)" /> |
 
 ---
 
