@@ -35,10 +35,11 @@ if ($LASTEXITCODE -ne 0) {
     throw "gen_proxy_stubs.py failed with exit code $LASTEXITCODE"
 }
 
-$DefFile = Join-Path $GenDir "SDL3_proxy.def"
-$OutDll  = Join-Path $OutDir "SDL3.dll"
-$SrcDir  = Join-Path $PSScriptRoot "src"
-$Sources = @(
+$DefFile  = Join-Path $GenDir "SDL3_proxy.def"
+$FwdFile  = Join-Path $GenDir "gen_win_forwarders.c"
+$OutDll   = Join-Path $OutDir "SDL3.dll"
+$SrcDir   = Join-Path $PSScriptRoot "src"
+$Sources  = @(
     (Join-Path $SrcDir "vibrant_log.c"),
     (Join-Path $SrcDir "vibrant_config.c"),
     (Join-Path $SrcDir "vibrant_shader_patcher.c"),
@@ -55,8 +56,8 @@ if ($Cl) {
     New-Item -ItemType Directory -Force -Path $ObjDir | Out-Null
     & $Cl.Source /nologo /std:c11 /O2 /W3 /LD /MD /D_CRT_SECURE_NO_WARNINGS `
         "/I$GenDir" "/I$SrcDir" "/Fo$ObjDir\\" `
-        $Sources `
-        /link "/DEF:$DefFile" "/OUT:$OutDll" kernel32.lib
+        $Sources $FwdFile `
+        /link "/OUT:$OutDll" "/IMPLIB:$ObjDir\SDL3.lib" kernel32.lib
     if ($LASTEXITCODE -ne 0) {
         throw "MSVC build failed with exit code $LASTEXITCODE"
     }

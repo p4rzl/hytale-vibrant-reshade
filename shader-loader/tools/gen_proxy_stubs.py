@@ -222,6 +222,20 @@ def generate_windows(target: Path, out_dir: Path, backup_name: str) -> None:
     def_lines.append("")
     (out_dir / "SDL3_proxy.def").write_text("\n".join(def_lines), encoding="utf-8")
 
+    # MSVC-native export forwarders (avoids .def LNK2001 quirks and command-line length limits).
+    fwd_lines = [
+        "/* Auto-generated MSVC PE export forwarders for Windows SDL3.dll proxy. */",
+        "#ifdef _MSC_VER",
+    ]
+    for s in syms:
+        fwd_lines.append(f'#pragma comment(linker, "/export:{s}={backup_name}.{s}")')
+    fwd_lines.extend([
+        "#endif",
+        "int g_vibrant_win_forwarders_marker = 0;",
+        "",
+    ])
+    (out_dir / "gen_win_forwarders.c").write_text("\n".join(fwd_lines), encoding="utf-8")
+
     (out_dir / "gen_sdl3_count.h").write_text(
         f"#ifndef VIBRANT_GEN_SDL3_COUNT_H\n"
         f"#define VIBRANT_GEN_SDL3_COUNT_H\n"

@@ -14,7 +14,7 @@ A **Vibrant Visuals**-inspired graphical upgrade for **Hytale** (Linux x86_64 & 
 ### Linux (Flatpak & Native)
 
 ```bash
-git clone https://github.com/<your-username>/hytale-vibrant-reshade.git
+git clone https://github.com/p4rzl/hytale-vibrant-reshade.git
 cd hytale-vibrant-reshade
 ./install.sh
 ```
@@ -42,7 +42,7 @@ Non-interactive / advanced options:
 
 1. Download or clone the repository:
    ```powershell
-   git clone https://github.com/<your-username>/hytale-vibrant-reshade.git
+   git clone https://github.com/p4rzl/hytale-vibrant-reshade.git
    cd hytale-vibrant-reshade
    ```
 2. **Double-click `install.bat`** (or run `.\install.ps1` in PowerShell).

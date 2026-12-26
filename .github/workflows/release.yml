@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build clean cross-platform release bundle
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          PKG_DIR="dist/hytale-vibrant-reshade-${TAG}"
+          mkdir -p "$PKG_DIR"
+          cp -a LICENSE README.md install.sh uninstall.sh install.ps1 uninstall.ps1 install.bat uninstall.bat \
+                asset-pack scripts server-plugin shader-loader shaderpacks "$PKG_DIR/"
+          (cd dist && zip -r "hytale-vibrant-reshade-${TAG}.zip" "hytale-vibrant-reshade-${TAG}")
+          (cd dist && tar -czf "hytale-vibrant-reshade-${TAG}.tar.gz" "hytale-vibrant-reshade-${TAG}")
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "$TAG" \
+            "dist/hytale-vibrant-reshade-${TAG}.zip" \
+            "dist/hytale-vibrant-reshade-${TAG}.tar.gz" \
+            --title "Hytale Vibrant ReShade ${TAG}" \
+            --generate-notes
