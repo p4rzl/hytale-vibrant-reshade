@@ -18,9 +18,10 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           PKG_DIR="dist/hytale-vibrant-reshade-${TAG}"
-          mkdir -p "$PKG_DIR"
+          mkdir -p "$PKG_DIR/img"
           cp -a LICENSE README.md install.sh uninstall.sh install.ps1 uninstall.ps1 install.bat uninstall.bat \
                 asset-pack scripts server-plugin shader-loader shaderpacks "$PKG_DIR/"
+          cp -a img/logo.png img/logo-store.png "$PKG_DIR/img/"
           (cd dist && zip -r "hytale-vibrant-reshade-${TAG}.zip" "hytale-vibrant-reshade-${TAG}")
           (cd dist && tar -czf "hytale-vibrant-reshade-${TAG}.tar.gz" "hytale-vibrant-reshade-${TAG}")
 
@@ -32,5 +33,8 @@ jobs:
           gh release create "$TAG" \
             "dist/hytale-vibrant-reshade-${TAG}.zip" \
             "dist/hytale-vibrant-reshade-${TAG}.tar.gz" \
+            "img/logo.png" \
+            "img/logo-store.png" \
+            "asset-pack/icon-256.png" \
             --title "Hytale Vibrant ReShade ${TAG}" \
             --generate-notes

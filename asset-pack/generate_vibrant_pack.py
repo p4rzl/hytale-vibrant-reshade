@@ -554,6 +554,11 @@ def main() -> int:
     )
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
+    # Include mod icon at archive root (matches Hytale / BetterModlist convention).
+    icon_src = Path(__file__).resolve().parent / "icon-256.png"
+    if icon_src.is_file():
+        shutil.copy2(icon_src, out_dir / "icon-256.png")
+
     overrides = 0
     by_profile: dict[str, int] = {}
 

@@ -1,4 +1,12 @@
-# Hytale Vibrant ReShade
+<div align="center">
+  <img src="img/logo.png" width="180" alt="Hytale Vibrant ReShade logo" />
+  <h1>Hytale Vibrant ReShade</h1>
+  <p>
+    <a href="https://github.com/p4rzl/hytale-vibrant-reshade/actions/workflows/ci.yml"><img src="https://github.com/p4rzl/hytale-vibrant-reshade/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/p4rzl/hytale-vibrant-reshade/releases/latest"><img src="https://img.shields.io/github/v/release/p4rzl/hytale-vibrant-reshade" alt="Release" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
+  </p>
+</div>
 
 A **Vibrant Visuals**-inspired graphical upgrade for **Hytale** (Linux x86_64 & Windows x64) that combines:
 
@@ -65,6 +73,25 @@ Non-interactive / advanced options:
   No `nm` or `dumpbin` is required — `gen_proxy_stubs.py` parses PE exports in pure Python and emits a native Windows `.def` forwarder pointing to `SDL3_original.dll` with zero assembly stubs.
 
 > **After a Hytale launcher update:** if the updater replaces `libSDL3.so` / `SDL3.dll`, simply re-run `./install.sh --yes` (Linux) or `.\install.ps1 -Yes` (Windows).
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="img/Hytale2026-12-26_15-52-39.png" alt="Vibrant Visuals screenshot 1" /></td>
+    <td><img src="img/Hytale2026-12-26_15-54-05.png" alt="Vibrant Visuals screenshot 2" /></td>
+  </tr>
+  <tr>
+    <td><img src="img/Hytale2026-12-26_16-23-28.png" alt="Vibrant Visuals screenshot 3" /></td>
+    <td><img src="img/Hytale2026-12-26_16-24-27.png" alt="Vibrant Visuals screenshot 4" /></td>
+  </tr>
+  <tr>
+    <td><img src="img/Hytale2026-12-26_16-29-29.png" alt="Vibrant Visuals screenshot 5" /></td>
+    <td><img src="img/Hytale2026-12-26_16-30-27.png" alt="Vibrant Visuals screenshot 6" /></td>
+  </tr>
+</table>
 
 ---
 
